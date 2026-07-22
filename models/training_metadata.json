@@ -1,0 +1,43 @@
+{
+  "created_at_utc": "2026-07-22T14:48:34.522508+00:00",
+  "dataset_csv": "data/aptos/train.csv",
+  "images_dir": "data/aptos/train_images",
+  "weights_path": "models/checkpoints/retfound_cfp_vit_large_clean.pth",
+  "image_size": 224,
+  "normalize_mean": [
+    0.485,
+    0.456,
+    0.406
+  ],
+  "normalize_std": [
+    0.229,
+    0.224,
+    0.225
+  ],
+  "model_type": "RETFound (ViT-Large backbone features)",
+  "scaler_type": "sklearn.preprocessing.StandardScaler",
+  "classifier_type": "sklearn.linear_model.LogisticRegression(multi_class=multinomial)",
+  "classifier_params": {
+    "max_iter": 5000,
+    "solver": "lbfgs",
+    "class_weight": {
+      "0": 0.4056786703601108,
+      "1": 1.979054054054054,
+      "2": 0.7331664580725907,
+      "3": 3.803896103896104,
+      "4": 2.4822033898305085
+    }
+  },
+  "n_samples": 3662,
+  "n_features": 1024,
+  "label_counts": {
+    "0": 1805,
+    "1": 370,
+    "2": 999,
+    "3": 193,
+    "4": 295
+  },
+  "train_size": 2929,
+  "val_size": 733,
+  "random_state": 42
+}

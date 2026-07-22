@@ -1,8 +1,22 @@
-from fastapi import FastAPI, UploadFile, File
+from fastapi import FastAPI, UploadFile, File, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from typing import Optional
 import os
 import uuid
 
 app = FastAPI()
+
+# Allow the Vite dev server (and any deployed frontend) to call this API from the browser.
+# Override with a comma-separated ALLOWED_ORIGINS env var in production if you want to lock it down.
+_origins = os.getenv("ALLOWED_ORIGINS", "*").strip()
+allow_origins = ["*"] if _origins in {"", "*"} else [o.strip() for o in _origins.split(",")]
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=allow_origins,
+    allow_credentials=False,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 
 @app.on_event("startup")
@@ -42,14 +56,24 @@ def healthz():
 
 
 @app.post("/predict")
-async def predict(file: UploadFile = File(...)):
+@app.post("/api/analyze")
+async def predict(
+    file: Optional[UploadFile] = File(None),
+    image: Optional[UploadFile] = File(None),
+):
     import asyncio
+
+    # The frontend uploads under the field name "image"; keep "file" working too.
+    upload = file or image
+    if upload is None:
+        raise HTTPException(status_code=422, detail="No image uploaded (expected form field 'file' or 'image').")
+
     os.makedirs("temp", exist_ok=True)
 
     file_path = f"temp/{uuid.uuid4()}.jpg"
 
     with open(file_path, "wb") as f:
-        f.write(await file.read())
+        f.write(await upload.read())
 
     # Import here so the web server can start/bind quickly even if
     # ML dependencies are heavy or fail to load at boot time.

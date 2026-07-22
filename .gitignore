@@ -2,11 +2,19 @@
 __pycache__/
 *.pyc
 venv/
+.venv/
 
-# Data & Models
+# Data & Models (large, re-downloadable — never push)
+# data/     = APTOS images + extracted features
+# archive/  = ORIGA/G1020/REFUGE glaucoma datasets (~9.4GB)
 data/
+archive/
 models/checkpoints/
 models/outputs/
+
+# Scratch
+temp/
+uploads/
 
 # Environment
 .env

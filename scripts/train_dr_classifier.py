@@ -125,13 +125,38 @@ def main() -> None:
     out_dir = PROJECT_ROOT / args.out_dir
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    # 1) Load RETFound feature extractor model
-    loader = RETFoundLoader(weights_path=weights_path, device=args.device)
-    retfound_model = loader.load()
-    extractor = RETFoundExtractor(retfound_model)
+    # 1+2) Build dataset (X, y). Feature extraction (RETFound over every image)
+    # is the slow part, so cache the result — a re-run (e.g. after a downstream
+    # error) then loads instantly instead of re-extracting for ~an hour.
+    import os
 
-    # 2) Build dataset (X,y)
-    X, y = _load_xy(csv_path=csv_path, images_dir=images_dir, extractor=extractor)
+    features_cache = PROJECT_ROOT / "data" / "aptos_features.npz"
+    if features_cache.exists():
+        print(f"📦 Loading cached features from {features_cache}", flush=True)
+        cached = np.load(features_cache)
+        X, y = cached["X"], cached["y"]
+    else:
+        # Load RETFound feature extractor model. Prefer the local checkpoint;
+        # fall back to downloading from HuggingFace so you don't have to place
+        # the 1.3GB weights file by hand.
+        if weights_path.exists():
+            loader = RETFoundLoader(weights_path=weights_path, device=args.device)
+        else:
+            repo_id = os.getenv("RETFOUND_HF_REPO_ID", "gadbertrand/retfound-eye-diagnosis").strip()
+            filename = os.getenv("RETFOUND_HF_FILENAME", "retfound_cfp_vit_large_clean.pth").strip()
+            print(
+                f"ℹ️  Local weights not found at {weights_path}; "
+                f"downloading from HuggingFace: {repo_id}/{filename}",
+                flush=True,
+            )
+            loader = RETFoundLoader(repo_id=repo_id, filename=filename, device=args.device)
+        retfound_model = loader.load()
+        extractor = RETFoundExtractor(retfound_model)
+
+        X, y = _load_xy(csv_path=csv_path, images_dir=images_dir, extractor=extractor)
+        features_cache.parent.mkdir(parents=True, exist_ok=True)
+        np.savez_compressed(features_cache, X=X, y=y)
+        print(f"💾 Cached {X.shape[0]} features to {features_cache}", flush=True)
 
     # 3) Split
     X_train, x_val, y_train, y_val = train_test_split(
@@ -152,10 +177,11 @@ def main() -> None:
     class_weights = compute_class_weight(class_weight="balanced", classes=classes, y=y_train)
     class_weight_dict = {int(c): float(w) for c, w in zip(classes, class_weights)}
 
+    # Note: lbfgs uses multinomial (softmax) loss for multiclass by default in
+    # modern scikit-learn; the removed `multi_class` kwarg is no longer needed.
     clf = LogisticRegression(
         max_iter=args.max_iter,
         solver="lbfgs",
-        multi_class="multinomial",
         class_weight=class_weight_dict,
     )
     clf.fit(x_train_s, y_train)

@@ -2,11 +2,13 @@ fastapi==0.115.0
 uvicorn==0.30.6
 gunicorn==22.0.0
 
-# ML stack (pin to wheel-available versions for Python 3.11 on Render)
-numpy==1.26.4
-scipy==1.11.4
-scikit-learn==1.4.2
-joblib==1.4.2
+# ML stack (pin to wheel-available versions for Python 3.11 on Render).
+# These MUST match the versions used to train models/aptos_classifier.pkl +
+# scaler.pkl — sklearn pickles are not portable across major versions.
+numpy==2.4.6
+scipy==1.17.1
+scikit-learn==1.9.0
+joblib==1.5.3
 
 huggingface_hub
 requests==2.32.3
