@@ -1,9 +1,24 @@
+---
+title: Retfound Extractor
+emoji: 😻
+colorFrom: green
+colorTo: gray
+sdk: docker
+app_port: 8000
+pinned: false
+short_description: retfound extractor
+---
+
+<!-- app_port MUST be 8000 to match the Dockerfile's uvicorn port, or HF's
+     health check probes the default 7860 and the Space times out as unhealthy. -->
+
 ## RETFound remote extractor (Hugging Face Space)
 
 This folder is a standalone service that exposes:
 
 - `GET /healthz`
-- `POST /extract` (multipart form-data with `file`)
+- `POST /extract` (multipart form-data with `file`) — RETFound DR features
+- `POST /predict_glaucoma` (multipart form-data with `file`) — glaucoma ResNet18
 
 It returns JSON:
 
